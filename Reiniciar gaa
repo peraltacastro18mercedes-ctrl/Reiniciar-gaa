@@ -1,0 +1,179 @@
+-- MENU sin sonido + minimizar + cerrar + drag compatible móvil/PC + reset con cooldown
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local guiParent = player:WaitForChild("PlayerGui")
+
+-- Borrar GUI previa si existe
+if guiParent:FindFirstChild("MyMenuGUI") then
+    guiParent.MyMenuGUI:Destroy()
+end
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MyMenuGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = guiParent
+
+-- FRAME PRINCIPAL
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 120)
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, -60)
+mainFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+mainFrame.BackgroundTransparency = 0.12
+mainFrame.BorderSizePixel = 0
+mainFrame.ZIndex = 2
+mainFrame.Parent = screenGui
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 10)
+
+-- TOP BAR
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 48)
+topBar.BackgroundTransparency = 1
+topBar.Parent = mainFrame
+topBar.ZIndex = 3
+
+-- BOTÓN CERRAR
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 48, 0, 36)
+closeBtn.Position = UDim2.new(1, -52, 0, 6)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextScaled = true
+closeBtn.ZIndex = 4
+closeBtn.Parent = topBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+-- BOTÓN MINIMIZAR
+local miniBtn = Instance.new("TextButton")
+miniBtn.Size = UDim2.new(0, 48, 0, 36)
+miniBtn.Position = UDim2.new(1, -106, 0, 6)
+miniBtn.BackgroundColor3 = Color3.fromRGB(145, 95, 255)
+miniBtn.Text = "-"
+miniBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+miniBtn.Font = Enum.Font.GothamBold
+miniBtn.TextScaled = true
+miniBtn.ZIndex = 4
+miniBtn.Parent = topBar
+Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(0, 6)
+
+-- TITULO
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -120, 0, 36)
+title.Position = UDim2.new(0, 8, 0, 6)
+title.BackgroundTransparency = 1
+title.Text = "Mi menú"
+title.TextColor3 = Color3.fromRGB(240, 240, 240)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.ZIndex = 4
+title.Parent = topBar
+
+-- BOTÓN RESET
+local resetBtn = Instance.new("TextButton")
+resetBtn.Size = UDim2.new(1, -16, 0, 48)
+resetBtn.Position = UDim2.new(0, 8, 1, -56)
+resetBtn.BackgroundColor3 = Color3.fromRGB(145, 95, 255)
+resetBtn.Text = "RESET"
+resetBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+resetBtn.Font = Enum.Font.GothamBold
+resetBtn.TextScaled = true
+resetBtn.ZIndex = 4
+resetBtn.Parent = mainFrame
+Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0, 8)
+
+-- BOTÓN MENU RESTAURADOR
+local menuRestore = Instance.new("TextButton")
+menuRestore.Size = UDim2.new(0, 100, 0, 40)
+menuRestore.Position = mainFrame.Position
+menuRestore.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+menuRestore.Text = "MENÚ"
+menuRestore.TextColor3 = Color3.fromRGB(255, 255, 255)
+menuRestore.Font = Enum.Font.GothamBold
+menuRestore.TextScaled = true
+menuRestore.Visible = false
+menuRestore.ZIndex = 5
+menuRestore.Parent = screenGui
+Instance.new("UICorner", menuRestore).CornerRadius = UDim.new(0, 8)
+
+-- VARIABLES
+local isMinimized = false
+local resetCooldown = false
+
+-- CERRAR
+closeBtn.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+end)
+
+-- MINIMIZAR Y RESTAURAR
+miniBtn.MouseButton1Click:Connect(function()
+    if isMinimized then
+        mainFrame.Visible = true
+        menuRestore.Visible = false
+        isMinimized = false
+    else
+        mainFrame.Visible = false
+        menuRestore.Position = mainFrame.Position
+        menuRestore.Visible = true
+        isMinimized = true
+    end
+end)
+
+menuRestore.MouseButton1Click:Connect(function()
+    mainFrame.Position = menuRestore.Position
+    mainFrame.Visible = true
+    menuRestore.Visible = false
+    isMinimized = false
+end)
+
+-- RESET con cooldown
+resetBtn.MouseButton1Click:Connect(function()
+    if resetCooldown then return end
+    resetCooldown = true
+    if player.Character then
+        player.Character:BreakJoints()
+    end
+    task.delay(6, function() resetCooldown = false end)
+end)
+
+-- DRAG COMPATIBLE MÓVIL Y PC
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    mainFrame.Position = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+
+    if menuRestore.Visible then
+        menuRestore.Position = mainFrame.Position
+    end
+end
+
+topBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        dragInput = input
+    end
+end)
+
+topBar.InputEnded:Connect(function(input)
+    if input == dragInput then
+        dragging = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        update(input)
+    end
+end)
